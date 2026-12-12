@@ -1,20 +1,54 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Adriano - AI & Software Portfolio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adriano - AI Engineer & Software Developer</title>
   <style>
-    body { font-family: sans-serif; max-width: 700px; margin: 60px auto; padding: 20px; line-height: 1.6; }
-    h1 { color: #222; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; max-width: 800px; margin: 0 auto; padding: 40px 20px; line-height: 1.6; }
+    header { border-bottom: 1px solid #334155; padding-bottom: 20px; margin-bottom: 30px; }
+    h1 { color: #38bdf8; margin: 0; font-size: 2.2rem; }
+    .subtitle { color: #94a3b8; font-size: 1.1rem; margin-top: 5px; }
+    h2 { color: #f8fafc; margin-top: 35px; border-left: 4px solid #38bdf8; padding-left: 12px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+    .card h3 { margin-top: 0; color: #38bdf8; }
+    .tags span { display: inline-block; background: #0f172a; color: #38bdf8; font-size: 0.8rem; padding: 3px 10px; border-radius: 12px; margin-right: 6px; border: 1px solid #334155; }
+    a { color: #38bdf8; text-decoration: none; font-weight: 500; }
+    a:hover { text-decoration: underline; }
+    footer { margin-top: 50px; padding-top: 20px; border-top: 1px solid #334155; color: #94a3b8; font-size: 0.9rem; }
   </style>
 </head>
 <body>
-  <h1>Ciao, sono Adriano</h1>
-  <p>Benvenuto nel mio portfolio dedicato allo sviluppo software e ai progetti di Intelligenza Artificiale (LLM, RAG e Agenti AI).</p>
-  <h2>Progetti in corso</h2>
-  <ul>
-    <li><strong>AI News Aggregator:</strong> Sistema RAG per raccogliere e sintetizzare notizie da diverse fonti.</li>
-    <li><strong>IT Troubleshooting Assistant:</strong> Agente AI basato su documentazione tecnica per la risoluzione di errori.</li>
-  </ul>
+  <header>
+    <h1>Adriano</h1>
+    <div class="subtitle">AI & LLM Application Developer | Python & RAG Systems</div>
+    <p>I build practical AI agents, Retrieval-Augmented Generation (RAG) pipelines, and automated data workflows using Python and modern Large Language Models.</p>
+  </header>
+
+  <section>
+    <h2>Featured Projects</h2>
+    <div class="card">
+      <h3>AI News Aggregator & Summarizer</h3>
+      <p>Automated pipeline that collects news articles on specific topics, filters duplicates, and generates structured summaries using LLMs.</p>
+      <div class="tags"><span>Python</span><span>LLMs</span><span>NLP</span></div>
+      <p><a href="https://github.com" target="_blank">View Source on GitHub →</a></p>
+    </div>
+
+    <div class="card">
+      <h3>Technical Documentation RAG Assistant</h3>
+      <p>Knowledge-base assistant designed to index software documentation and solve IT troubleshooting queries using vector embeddings.</p>
+      <div class="tags"><span>RAG</span><span>Vector DB</span><span>Python</span></div>
+      <p><a href="https://github.com" target="_blank">View Source on GitHub →</a></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tech Stack</h2>
+    <p>Python • OpenAI API • LangChain • Vector Databases (Chroma) • Git & GitHub • HTML/CSS</p>
+  </section>
+
+  <footer>
+    <p>Connect with me on <a href="https://github.com" target="_blank">GitHub</a></p>
+  </footer>
 </body>
 </html>
