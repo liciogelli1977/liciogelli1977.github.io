@@ -1,57 +1,494 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Adriano - AI Agents & Automation Portfolio</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; max-width: 800px; margin: 0 auto; padding: 40px 20px; line-height: 1.6; }
-    header { border-bottom: 1px solid #334155; padding-bottom: 20px; margin-bottom: 30px; }
-    h1 { color: #38bdf8; margin: 0; font-size: 2.2rem; }
-    .subtitle { color: #94a3b8; font-size: 1.1rem; margin-top: 5px; }
-    h2 { color: #f8fafc; margin-top: 35px; border-left: 4px solid #38bdf8; padding-left: 12px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
-    .card h3 { margin-top: 0; color: #38bdf8; }
-    .tags span { display: inline-block; background: #0f172a; color: #38bdf8; font-size: 0.8rem; padding: 3px 10px; border-radius: 12px; margin-right: 6px; border: 1px solid #334155; }
-    a { color: #38bdf8; text-decoration: none; font-weight: 500; }
-    a:hover { text-decoration: underline; }
-    footer { margin-top: 50px; padding-top: 20px; border-top: 1px solid #334155; color: #94a3b8; font-size: 0.9rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fridge – friends only</title>
+<meta name="description" content="Our fridge door: photos, videos and links, stuck on with magnets.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%B2%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Patrick+Hand&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #2f4858;
+    --wall-line: #3a5568;
+    --fridge: #a8dccb;
+    --fridge-dark: #86c4ae;
+    --ink: #1f2a30;
+    --red: #e4572e;
+    --yellow: #ffd23f;
+    --pink: #ff9fb2;
+    --blue: #4ea5d9;
+    --paper: #fffdf7;
+    --display: "Bowlby One", "Arial Black", Impact, sans-serif;
+    --hand: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive;
+    --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: clamp(10px, 3vw, 40px);
+    font-family: var(--body);
+    color: var(--ink);
+    background-color: var(--wall);
+    background-image:
+      linear-gradient(var(--wall-line) 2px, transparent 2px),
+      linear-gradient(90deg, var(--wall-line) 2px, transparent 2px);
+    background-size: 64px 64px;
+  }
+
+  /* ---------- the fridge ---------- */
+  .fridge {
+    position: relative;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 64px) 40px clamp(56px, 8vw, 100px);
+    background: linear-gradient(100deg, var(--fridge) 0%, var(--fridge) 92%, var(--fridge-dark) 100%);
+    border-radius: 36px 36px 18px 18px;
+    box-shadow: 0 0 0 6px var(--fridge-dark), 0 30px 60px rgba(0, 0, 0, .45);
+  }
+  .handle {
+    position: absolute;
+    left: clamp(14px, 2.5vw, 30px);
+    top: 90px;
+    width: 18px;
+    height: 220px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #f4f6f7, #9aa5ab 60%, #d9dfe2);
+    box-shadow: 3px 4px 8px rgba(0, 0, 0, .3);
+  }
+  .handle::after { /* freezer door split */
+    content: "";
+    position: absolute;
+    left: -60px; top: 380px;
+    width: 0;
+  }
+  .brand {
+    position: absolute;
+    top: 14px; right: 28px;
+    font-family: var(--display);
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: linear-gradient(#f4f6f7, #b9c3c8);
+    color: #55646b;
+    letter-spacing: .5px;
+  }
+
+  /* ---------- hero ---------- */
+  header { text-align: left; margin-bottom: 36px; }
+  .letters {
+    display: flex; flex-wrap: wrap; gap: 4px 6px;
+    margin: 10px 0 14px;
+    padding: 0; list-style: none;
+  }
+  .letters li {
+    display: grid; place-items: center;
+    width: clamp(44px, 9vw, 84px);
+    height: clamp(52px, 10.5vw, 98px);
+    font-family: var(--display);
+    font-size: clamp(30px, 6.5vw, 62px);
+    color: #fff;
+    border-radius: 10px;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, .2), 0 10px 14px rgba(0, 0, 0, .18);
+    transform: rotate(var(--r));
+    animation: drop .6s cubic-bezier(.3, 1.6, .5, 1) backwards;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+  .letters li.gap { visibility: hidden; width: 20px; box-shadow: none; }
+  @keyframes drop {
+    from { transform: translateY(-120px) rotate(calc(var(--r) * 6)); opacity: 0; }
+  }
+  .tagline {
+    font-family: var(--hand);
+    font-size: clamp(22px, 3.4vw, 30px);
+    margin: 0 0 4px;
+    max-width: 30em;
+  }
+  .small { margin: 0; font-size: 14px; opacity: .75; }
+
+  nav.jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  nav.jump a {
+    font-family: var(--hand);
+    font-size: 21px;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--yellow);
+    padding: 4px 16px;
+    border-radius: 6px 14px 8px 12px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, .22);
+  }
+  nav.jump a:hover { background: #fff; }
+
+  /* ---------- sections ---------- */
+  section { margin-top: 56px; scroll-margin-top: 20px; }
+  h2 {
+    display: inline-block;
+    margin: 0 0 6px;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(26px, 4vw, 38px);
+    background: var(--paper);
+    padding: 4px 18px 6px;
+    transform: rotate(-1.5deg);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, .15);
+  }
+  .sec-note { font-family: var(--hand); font-size: 21px; margin: 6px 0 26px; }
+
+  /* ---------- polaroids ---------- */
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 34px 26px;
+  }
+  .polaroid {
+    position: relative;
+    margin: 0;
+    padding: 12px 12px 8px;
+    background: var(--paper);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, .25);
+    transform: rotate(var(--r));
+    transition: transform .25s;
+    cursor: zoom-in;
+    border: 0;
+    font: inherit;
+    text-align: center;
+    color: inherit;
+  }
+  .polaroid:hover, .polaroid:focus-visible { transform: rotate(0) scale(1.05); z-index: 2; }
+  .polaroid img {
+    display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #ddd;
+  }
+  .polaroid span { display: block; font-family: var(--hand); font-size: 21px; padding: 10px 4px 4px; line-height: 1.15; }
+  .magnet {
+    position: absolute; top: -12px; left: 50%;
+    width: 26px; height: 26px; margin-left: -13px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff8 0 14%, var(--m, var(--red)) 15%);
+    box-shadow: 0 3px 5px rgba(0, 0, 0, .4);
+  }
+
+  /* ---------- videos (VHS) ---------- */
+  .tapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; }
+  .tape {
+    background: #23272b;
+    border-radius: 8px;
+    padding: 12px 12px 0;
+    box-shadow: 0 10px 18px rgba(0, 0, 0, .35);
+    transform: rotate(var(--r));
+  }
+  .screen { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 4px; overflow: hidden; }
+  .screen video, .screen iframe, .screen img { width: 100%; height: 100%; border: 0; object-fit: cover; display: block; }
+  .screen button.play {
+    position: absolute; inset: 0; width: 100%; border: 0; padding: 0; cursor: pointer; background: #0006;
+    display: grid; place-items: center; color: #fff; font-size: 52px;
+  }
+  .screen button.play:hover { background: #0003; }
+  .screen .empty {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    color: #fff; font-family: var(--hand); font-size: 20px; padding: 16px;
+    background: repeating-linear-gradient(0deg, #333 0 3px, #2a2a2a 3px 6px);
+  }
+  .label {
+    margin: 12px -12px 0;
+    padding: 10px 16px 12px;
+    background: var(--paper);
+    border-radius: 0 0 8px 8px;
+    border-top: 6px solid var(--red);
+  }
+  .label b { display: block; font-family: var(--hand); font-size: 23px; font-weight: 400; line-height: 1.1; }
+  .label small { font-size: 13px; opacity: .7; }
+
+  /* ---------- links (sticky notes) ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .chips button {
+    font-family: var(--hand); font-size: 20px;
+    padding: 2px 16px;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    background: transparent; color: var(--ink);
+    cursor: pointer;
+  }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--fridge); }
+  .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px; }
+  .note {
+    display: block;
+    min-height: 130px;
+    padding: 18px 16px 14px;
+    background: var(--c);
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: 0 8px 12px rgba(0, 0, 0, .22);
+    transform: rotate(var(--r));
+    transition: transform .2s;
+    clip-path: polygon(0 0, 100% 0, 100% 90%, 92% 100%, 0 100%);
+  }
+  .note:hover, .note:focus-visible { transform: rotate(0) translateY(-4px); }
+  .note b { display: block; font-family: var(--hand); font-size: 25px; font-weight: 400; line-height: 1.05; margin-bottom: 6px; }
+  .note span { font-size: 14px; }
+  .note[hidden] { display: none; }
+
+  /* ---------- verdict ---------- */
+  .verdict { text-align: center; }
+  .verdict button {
+    font-family: var(--display); font-size: clamp(18px, 3vw, 26px);
+    color: #fff; background: var(--red);
+    border: 0; border-radius: 14px;
+    padding: 16px 28px;
+    cursor: pointer;
+    box-shadow: 0 7px 0 #a63a1a;
+    transition: transform .1s, box-shadow .1s;
+  }
+  .verdict button:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63a1a; }
+  #verdictText {
+    min-height: 2.6em; margin: 28px auto 0; max-width: 24em;
+    font-family: var(--hand); font-size: clamp(26px, 4vw, 36px); line-height: 1.15;
+  }
+
+  footer { margin-top: 56px; font-family: var(--hand); font-size: 19px; text-align: center; opacity: .8; }
+
+  /* ---------- lightbox ---------- */
+  dialog { border: 0; padding: 14px 14px 8px; background: var(--paper); max-width: min(92vw, 820px); box-shadow: 0 20px 60px #000a; }
+  dialog::backdrop { background: #000b; }
+  dialog img { display: block; max-width: 100%; max-height: 78vh; margin: 0 auto; }
+  dialog p { font-family: var(--hand); font-size: 24px; text-align: center; margin: 8px 0 4px; }
+
+  /* ---------- quality floor ---------- */
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  @media (max-width: 560px) {
+    .handle { display: none; }
+    .fridge { padding-left: clamp(18px, 5vw, 64px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .letters li { animation: none; }
+    .polaroid, .note { transition: none; }
+  }
+</style>
 </head>
 <body>
+
+<main class="fridge">
+  <div class="handle" aria-hidden="true"></div>
+  <div class="brand" aria-hidden="true">FRIGO-MATIC DELUXE</div>
+
   <header>
-    <h1>Adriano</h1>
-    <div class="subtitle">AI Agentic Workflows & Automation Developer | n8n & RAG</div>
-    <p>I design and build autonomous AI workflows, Retrieval-Augmented Generation (RAG) pipelines, and voice-enabled agents using n8n and Large Language Models.</p>
+    <h1 class="sr-only" style="position:absolute;left:-9999px">The Fridge</h1>
+    <ul class="letters" id="letters" aria-hidden="true"></ul>
+    <p class="tagline">Everything we're proud of (and some things we're not), stuck on with magnets.</p>
+    <p class="small">Friends only. If you're not a friend, please close the fridge.</p>
+    <nav class="jump" aria-label="Sections">
+      <a href="#photos">Photos</a>
+      <a href="#videos">Videos</a>
+      <a href="#links">Links</a>
+      <a href="#verdict">Decide for us</a>
+    </nav>
   </header>
 
-  <section>
-    <h2>Featured Projects</h2>
-    <div class="card">
-      <h3>Products Knowledge-Base RAG Workflow</h3>
-      <p>Automated n8n workflow implementing Retrieval-Augmented Generation (RAG) to index product documentation and provide accurate, context-aware answers.</p>
-      <div class="tags"><span>n8n</span><span>RAG</span><span>Vector Store</span><span>LLMs</span></div>
-      <p><a href="https://github.com/liciogelli1977/EdCourse_Agentic_AI" target="_blank">View Workflow & Demo on GitHub →</a></p>
-    </div>
-
-    <div class="card">
-      <h3>Voice + RAG Conversational AI Agent</h3>
-      <p>End-to-end voice assistant workflow built in n8n combining speech-to-text, RAG knowledge retrieval, and natural voice synthesis for real-time interaction.</p>
-      <div class="tags"><span>n8n</span><span>Voice AI</span><span>RAG</span><span>Agentic AI</span></div>
-      <p><a href="https://github.com/liciogelli1977/EdCourse_Agentic_AI" target="_blank">View Workflow & Demo on GitHub →</a></p>
-    </div>
+  <section id="photos">
+    <h2>Evidence</h2>
+    <p class="sec-note">Click a photo to make it bigger. Blackmail material is on the bottom shelf.</p>
+    <div class="photos" id="photoGrid"></div>
   </section>
 
-  <section>
-    <h2>Tech Stack</h2>
-    <p>n8n • Agentic AI Workflows • RAG Pipelines • OpenAI / LLM APIs • Vector Databases • Git & GitHub • HTML/CSS</p>
+  <section id="videos">
+    <h2>Tapes</h2>
+    <p class="sec-note">Please rewind before returning.</p>
+    <div class="tapes" id="tapeGrid"></div>
   </section>
 
-  <footer style="margin-top: 60px; padding: 20px 0; border-top: 1px solid #eee; text-align: center; font-family: system-ui, -apple-system, sans-serif; font-size: 0.9em; color: #666;">
-    <p>Explore my repositories on <a href="https://github.com" target="_blank">GitHub</a></p>
-      <a href="./privacy.html" style="color: #555; text-decoration: none; margin: 0 12px;">Privacy Policy</a>
-        <span>|</span>
-      <a href="./terms.html" style="color: #555; text-decoration: none; margin: 0 12px;">Terms of Service</a>
-  </footer>
+  <section id="links">
+    <h2>Sticky notes</h2>
+    <p class="sec-note">Links we keep sending each other. Filter them, or just wander.</p>
+    <div class="chips" id="chips" role="group" aria-label="Filter links"></div>
+    <div class="notes" id="noteGrid"></div>
+  </section>
+
+  <section id="verdict" class="verdict">
+    <h2>The Oracle</h2>
+    <p class="sec-note">Can't decide what to do? Neither can we. Press the button.</p>
+    <button id="verdictBtn" type="button">What are we doing this weekend?</button>
+    <p id="verdictText" aria-live="polite"></p>
+  </section>
+
+  <footer>Made with love, magnets and questionable decisions.</footer>
+</main>
+
+<dialog id="lightbox">
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+</dialog>
+
+<script>
+/* =====================================================
+   EDIT ME – this is the only part you need to change
+   ===================================================== */
+const SITE_TITLE = "OUR FRIDGE";          // shown as letter magnets
+
+// Put image files in a "photos" folder next to index.html.
+// If a file is missing, a funny placeholder is shown instead.
+const PHOTOS = [
+  { src: "photos/01.jpg", cap: "The night we don't talk about" },
+  { src: "photos/02.jpg", cap: "Peak fitness (allegedly)" },
+  { src: "photos/03.jpg", cap: "Pizza #4. Still no regrets." },
+  { src: "photos/04.jpg", cap: "Someone said 'one quick photo'" },
+  { src: "photos/05.jpg", cap: "Holiday: day 1 vs day 7" },
+  { src: "photos/06.jpg", cap: "Why is he like this" },
+  { src: "photos/07.jpg", cap: "Group photo, 14th attempt" },
+  { src: "photos/08.jpg", cap: "The hat. We all remember the hat." }
+];
+
+// type "youtube": use the video ID (the part after v= in the link)
+// type "file": put an .mp4 in a "videos" folder and use its path
+const VIDEOS = [
+  { type: "youtube", id: "dQw4w9WgXcQ", title: "Totally not a prank", note: "Trust us." },
+  { type: "file", src: "videos/our-best-moment.mp4", title: "Our finest hour", note: "Drop your mp4 into /videos" },
+  { type: "file", src: "videos/fail-compilation.mp4", title: "Fail compilation", note: "Starring: all of us" }
+];
+
+// cat = category chip. Add as many links as you want, new categories appear automatically.
+const LINKS = [
+  { t: "Wikipedia rabbit hole", u: "https://en.wikipedia.org/wiki/Special:Random", c: "Time wasters", n: "Start at lunch, resurface at dinner." },
+  { t: "The Useless Web", u: "https://theuselessweb.com", c: "Time wasters", n: "One button, zero purpose." },
+  { t: "Cat Bounce", u: "https://cat-bounce.com", c: "Time wasters", n: "It bounces. That's it." },
+  { t: "Hacker Typer", u: "https://hackertyper.net", c: "Time wasters", n: "Look busy at work." },
+  { t: "Neal.fun", u: "https://neal.fun", c: "Games", n: "Tiny games that eat hours." },
+  { t: "Archive.org", u: "https://archive.org", c: "Games", n: "Old games, old websites, old us." },
+  { t: "Group chat", u: "#", c: "Us", n: "Replace this with your invite link." },
+  { t: "Next meetup plan", u: "#", c: "Us", n: "Replace this with your shared doc." },
+  { t: "Shared playlist", u: "#", c: "Us", n: "Replace this with your playlist link." },
+  { t: "Hall of shame", u: "#", c: "Us", n: "Replace this with your album link." }
+];
+
+const VERDICTS = [
+  "Pizza. Then argue about the toppings.",
+  "Board games. Someone will flip the table.",
+  "A walk. Yes, outside. Bring snacks.",
+  "Do nothing, but together.",
+  "Barbecue. Whoever says 'I'll bring the meat' is bringing chips.",
+  "Karaoke. No exceptions, no mercy.",
+  "Movie night. We'll spend 45 minutes choosing the movie.",
+  "Lake day. First one in the water buys the drinks.",
+  "Cook something ambitious and order delivery when it fails."
+];
+/* ===================================================== */
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = (a, b) => Math.random() * (b - a) + a;
+
+/* letter magnets */
+(function () {
+  const colors = ["#e4572e", "#4ea5d9", "#f2a900", "#7bb661", "#b36ae2", "#e8508c"];
+  const ul = $("#letters");
+  [...SITE_TITLE].forEach((ch, i) => {
+    const li = document.createElement("li");
+    li.style.setProperty("--i", i);
+    li.style.setProperty("--r", rnd(-7, 7).toFixed(1) + "deg");
+    if (ch === " ") { li.className = "gap"; }
+    else { li.textContent = ch; li.style.background = colors[i % colors.length]; }
+    ul.appendChild(li);
+  });
+})();
+
+/* placeholder picture used when a photo file is missing */
+const faces = ["🍕", "😎", "🦆", "🎉", "🤡", "🐸", "🧀", "🛹"];
+const tints = ["#ffe08a", "#ffb3c1", "#a5d8ff", "#b2f2bb", "#d0bfff", "#ffd8a8"];
+function placeholder(i) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${tints[i % tints.length]}"/><text x="100" y="125" font-size="90" text-anchor="middle">${faces[i % faces.length]}</text></svg>`;
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+/* photos */
+const magnetColors = ["#e4572e", "#4ea5d9", "#f2a900", "#7bb661", "#b36ae2"];
+PHOTOS.forEach((p, i) => {
+  const b = document.createElement("button");
+  b.className = "polaroid";
+  b.type = "button";
+  b.style.setProperty("--r", rnd(-4, 4).toFixed(1) + "deg");
+  b.innerHTML = `<i class="magnet" style="--m:${magnetColors[i % 5]}"></i><img loading="lazy" alt="${esc(p.cap)}" src="${esc(p.src)}"><span>${esc(p.cap)}</span>`;
+  const img = b.querySelector("img");
+  img.addEventListener("error", () => { img.src = placeholder(i); }, { once: true });
+  b.addEventListener("click", () => {
+    $("#lbImg").src = img.src;
+    $("#lbImg").alt = p.cap;
+    $("#lbCap").textContent = p.cap;
+    $("#lightbox").showModal();
+  });
+  $("#photoGrid").appendChild(b);
+});
+$("#lightbox").addEventListener("click", () => $("#lightbox").close());
+
+/* videos */
+VIDEOS.forEach((v) => {
+  const art = document.createElement("article");
+  art.className = "tape";
+  art.style.setProperty("--r", rnd(-1.5, 1.5).toFixed(1) + "deg");
+  const screen = document.createElement("div");
+  screen.className = "screen";
+
+  if (v.type === "youtube") {
+    screen.innerHTML = `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg"><button class="play" type="button" aria-label="Play ${esc(v.title)}">▶</button>`;
+    screen.querySelector("button").addEventListener("click", () => {
+      screen.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    });
+  } else {
+    const video = document.createElement("video");
+    video.controls = true;
+    video.preload = "metadata";
+    video.playsInline = true;
+    video.src = v.src;
+    video.addEventListener("error", () => {
+      screen.innerHTML = `<div class="empty">Tape not found.<br>Put the file at<br>${esc(v.src)}</div>`;
+    }, { once: true });
+    screen.appendChild(video);
+  }
+
+  art.appendChild(screen);
+  const label = document.createElement("div");
+  label.className = "label";
+  label.innerHTML = `<b>${esc(v.title)}</b><small>${esc(v.note || "")}</small>`;
+  art.appendChild(label);
+  $("#tapeGrid").appendChild(art);
+});
+
+/* links + filter chips */
+const noteColors = ["#ffd23f", "#ff9fb2", "#9ad9ff", "#b9f0a1", "#ffc27a"];
+const cats = ["All", ...new Set(LINKS.map((l) => l.c))];
+LINKS.forEach((l, i) => {
+  const a = document.createElement("a");
+  a.className = "note";
+  a.href = l.u;
+  if (/^https?:/.test(l.u)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  a.dataset.cat = l.c;
+  a.style.setProperty("--c", noteColors[i % noteColors.length]);
+  a.style.setProperty("--r", rnd(-3, 3).toFixed(1) + "deg");
+  a.innerHTML = `<b>${esc(l.t)}</b><span>${esc(l.n || "")}</span>`;
+  $("#noteGrid").appendChild(a);
+});
+cats.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = c;
+  b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#chips button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    document.querySelectorAll(".note").forEach((n) => { n.hidden = !(c === "All" || n.dataset.cat === c); });
+  });
+  $("#chips").appendChild(b);
+});
+
+/* the oracle */
+let last = -1;
+$("#verdictBtn").addEventListener("click", () => {
+  let i;
+  do { i = Math.floor(Math.random() * VERDICTS.length); } while (i === last && VERDICTS.length > 1);
+  last = i;
+  $("#verdictText").textContent = VERDICTS[i];
+});
+</script>
 </body>
 </html>
