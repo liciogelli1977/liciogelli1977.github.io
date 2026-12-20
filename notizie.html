@@ -11,9 +11,11 @@
     }
     body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg);
            max-width:720px; margin:2rem auto; padding:0 1rem; line-height:1.5; }
-    form { display:flex; gap:.5rem; }
-    input { flex:1; padding:.6rem; font-size:1rem; border:1px solid var(--muted);
+    form { display:flex; gap:.5rem; flex-wrap:wrap; }
+    input { padding:.6rem; font-size:1rem; border:1px solid var(--muted);
             border-radius:8px; background:var(--bg); color:var(--fg); }
+    #tema { flex:1; min-width:180px; }
+    #codice { width:5.5rem; }
     button { padding:.6rem 1rem; font-size:1rem; border:0; border-radius:8px;
              background:var(--accent); color:#000; cursor:pointer; }
     button:disabled { opacity:.5; cursor:wait; }
@@ -29,6 +31,7 @@
   <h1>📰 Ultime notizie</h1>
   <form id="form">
     <input id="tema" type="text" maxlength="80" placeholder="Scrivi un tema, es. Garlasco" required>
+    <input id="codice" type="password" inputmode="numeric" maxlength="12" placeholder="Codice" autocomplete="off" required>
     <button id="vai" type="submit">Cerca</button>
   </form>
   <div id="stato"></div>
@@ -36,53 +39,58 @@
   <ol id="lista"></ol>
 
   <script>
-    const API_URL = "/api/notizie";
-
     const form = document.getElementById("form");
     const inputTema = document.getElementById("tema");
+    const inputCodice = document.getElementById("codice");
     const bottone = document.getElementById("vai");
     const stato = document.getElementById("stato");
     const sintesi = document.getElementById("sintesi");
     const lista = document.getElementById("lista");
 
+    try { inputCodice.value = sessionStorage.getItem("codice") || ""; } catch (e) {}
+
     const numeroEmoji = n => String(n).replace(/\d/g, d => d + "\uFE0F\u20E3");
+
+    async function chiama(url, dati, ms) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dati),
+          signal: ctrl.signal
+        });
+        let corpo = null;
+        try { corpo = await r.json(); } catch (_) {}
+        if (!r.ok) throw new Error((corpo && corpo.error) || "Errore del server (" + r.status + ")");
+        return corpo;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const tema = inputTema.value.trim();
-      if (!tema) return;
+      const codice = inputCodice.value.trim();
+      if (!tema || !codice) return;
 
       bottone.disabled = true;
       stato.textContent = "Cerco le ultime notizie…";
       sintesi.hidden = true;
       lista.replaceChildren();
 
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 90000);
-
       try {
-        const r = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tema }),
-          signal: ctrl.signal
-        });
-
-        let dati = null;
-        try { dati = await r.json(); } catch (_) {}
-
-        if (!r.ok) {
-          throw new Error((dati && dati.error) || "Errore del server (" + r.status + ")");
-        }
+        const dati = await chiama("/api/notizie", { tema, codice }, 60000);
+        try { sessionStorage.setItem("codice", codice); } catch (e) {}
 
         if (!dati || !dati.notizie || dati.notizie.length === 0) {
           stato.textContent = "Nessuna notizia recente trovata per “" + tema + "”.";
           return;
         }
 
-        stato.textContent = "Notizie su “" + dati.tema + "”";
-        sintesi.textContent = dati.sintesi || "";
-        sintesi.hidden = !dati.sintesi;
+        stato.textContent = "Notizie su “" + dati.tema + "” · sto scrivendo la sintesi…";
 
         for (const n of dati.notizie) {
           const li = document.createElement("li");
@@ -107,12 +115,25 @@
           }
           lista.append(li);
         }
+
+        bottone.disabled = false;
+
+        try {
+          const s = await chiama("/api/sintesi", { tema, codice, testo: dati.testo }, 95000);
+          const testoSintesi = s && (s.sintesi || s.text);
+          if (testoSintesi) {
+            sintesi.textContent = testoSintesi;
+            sintesi.hidden = false;
+          }
+        } catch (_) {
+          /* la sintesi è facoltativa */
+        }
+        stato.textContent = "Notizie su “" + dati.tema + "”";
       } catch (err) {
         stato.textContent = err.name === "AbortError"
           ? "Tempo scaduto, riprova."
           : "Qualcosa è andato storto: " + err.message;
       } finally {
-        clearTimeout(timer);
         bottone.disabled = false;
       }
     });
