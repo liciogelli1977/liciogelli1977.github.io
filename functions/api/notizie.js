@@ -5,11 +5,15 @@ export async function onRequestPost({ request, env }) {
       headers: { "Content-Type": "application/json" }
     });
 
+  if (!env.N8N_WEBHOOK_URL) {
+    return json({ error: "Variabile N8N_WEBHOOK_URL mancante" }, 500);
+  }
+
   let tema = "";
   try {
     const body = await request.json();
     tema = String(body.tema || "").trim().slice(0, 80);
-  } catch {}
+  } catch (e) {}
 
   if (!tema) return json({ error: "Tema mancante" }, 400);
 
@@ -22,7 +26,15 @@ export async function onRequestPost({ request, env }) {
       },
       body: JSON.stringify({ tema })
     });
-    return new Response(upstream.body, {
+
+    const text = await upstream.text();
+    try {
+      JSON.parse(text);
+    } catch (e) {
+      return json({ error: "Risposta non valida da n8n", status: upstream.status }, 502);
+    }
+
+    return new Response(text, {
       status: upstream.status,
       headers: { "Content-Type": "application/json" }
     });
