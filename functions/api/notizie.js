@@ -1,3 +1,5 @@
+const FALLBACK = "https://elective-snowplow-clustered.ngrok-free.dev/webhook/notizie";
+
 export async function onRequestPost({ request, env }) {
   const json = (obj, status = 200) =>
     new Response(JSON.stringify(obj), {
@@ -5,21 +7,24 @@ export async function onRequestPost({ request, env }) {
       headers: { "Content-Type": "application/json" }
     });
 
-  if (!env.N8N_WEBHOOK_URL) {
-    return json({ error: "Variabile N8N_WEBHOOK_URL mancante" }, 500);
+  if (!env.ACCESS_CODE) return json({ error: "Accesso non configurato" }, 500);
+
+  let body = {};
+  try { body = await request.json(); } catch (e) {}
+
+  if (String(body.codice || "") !== String(env.ACCESS_CODE)) {
+    return json({ error: "Codice errato" }, 401);
   }
 
-  let tema = "";
-  try {
-    const body = await request.json();
-    tema = String(body.tema || "").trim().slice(0, 80);
-  } catch (e) {}
-
+  const tema = String(body.tema || "").trim().slice(0, 80);
   if (!tema) return json({ error: "Tema mancante" }, 400);
 
+  const base = (env.N8N_WEBHOOK_URL || FALLBACK).replace(/\/notizie$/, "");
+
   try {
-    const upstream = await fetch(env.N8N_WEBHOOK_URL, {
+    const upstream = await fetch(base + "/notizie", {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
       headers: {
         "Content-Type": "application/json",
         "ngrok-skip-browser-warning": "true"
@@ -39,7 +44,7 @@ export async function onRequestPost({ request, env }) {
       headers: { "Content-Type": "application/json" }
     });
   } catch (e) {
-    return json({ error: "n8n non raggiungibile" }, 502);
+    const timeout = e && e.name === "TimeoutError";
+    return json({ error: timeout ? "n8n troppo lento (timeout)" : "n8n non raggiungibile" }, 502);
   }
 }
-
