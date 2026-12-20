@@ -42,4 +42,4 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "n8n non raggiungibile" }, 502);
   }
 }
-.
+
