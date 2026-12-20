@@ -1,0 +1,194 @@
+[🇬🇧 English Version](#how-the-latest-news-page-works) | [🇮🇹 Versione Italiana](#come-funziona-la-pagina-delle-ultime-notizie)
+
+---
+
+# How the latest news page works
+*Project documentation, explained simply · December 20, 2026*
+
+### The idea in one sentence
+A person types a topic (for example, “Garlasco”) into a web page, enters a secret code, and receives a list of the latest news from Italian newspapers on that topic, complete with a short summary written by an artificial intelligence.
+
+### A story to understand it: the restaurant
+Imagine a restaurant.
+* **The dining room is the web page:** it’s the place where the customer sits and orders. The customer never enters the kitchen.
+* **The waiter is the Cloudflare function:** it takes the order, checks that the customer knows the password, and brings the order slip to the kitchen.
+* **The secret tunnel is ngrok:** it’s the passage connecting the dining room to the kitchen, which is located in another house (my server).
+* **The kitchen is n8n:** it follows a recipe (the workflow) step by step.
+* **The supplier is Google News:** every day it collects headlines from many newspapers, and the kitchen orders them from it.
+* **The sous-chef is the artificial intelligence (Gemini):** it reads the headlines and writes a two- or three-sentence summary.
+* **The bouncer** is the security rule that only lets the waiter into the kitchen and keeps everyone else out.
+
+When the customer orders, the waiter goes to the kitchen, the kitchen prepares the dish, and the waiter brings it back to the dining room. That’s the entire project.
+
+### The pieces of the puzzle
+1. **The web page (`notizie.html`).** It is a file written in HTML, CSS, and JavaScript. It contains the field where you type the topic, the code field, and the “Search” button. The file lives in a repository on GitHub (a place where code is stored), and Cloudflare Pages publishes it online at the personal website's address. Every time changes are saved on GitHub, the site updates itself automatically.
+2. **The Cloudflare functions (`notizie.js` and `sintesi.js`).** These are two small programs running on Cloudflare’s computers. They act as the waiter: they check the access code, clean up the incoming data (for example, trimming overly long topics), and then call n8n. Why they exist is explained below.
+3. **The ngrok tunnel.** n8n runs on my server, which is normally not visible from the internet. ngrok creates a public address leading to n8n, like a back door that always has the same street number.
+4. **n8n and the workflow.** n8n is a program where you build block-based “recipes”: each block does one thing and passes the result to the next. In our project, there are two recipes:
+   * **the `notizie` recipe:** receives the topic, asks Google News for headlines, sorts them from newest to oldest, and keeps eight;
+   * **the `notizie-sintesi` recipe:** receives the headlines and asks the artificial intelligence to write the summary.
+5. **Google News (RSS).** Instead of visiting newspaper websites one by one—which are all built differently and often block automated programs—we use the Google News RSS service: it’s like an official list of headlines, ready-made and always up to date.
+6. **The artificial intelligence (Gemini).** It only receives the headlines and writes a brief summary in Italian. However, it doesn't write the article links: the program inserts those. This prevents the AI from inventing non-existent web addresses.
+7. **Docker.** n8n, the database, and ngrok run inside “boxes” called containers. A configuration file (`docker-compose.yml`) lists the boxes and how to connect them, so a single command is enough to start everything up.
+
+### What happens when someone searches for news
+1. The person opens the page, types the topic and the code, then presses Search.
+2. The page sends the topic and the code to the `/api/notizie` function on the same site.
+3. The function checks the code. If it’s wrong, it replies “Wrong code” and stops there.
+4. If the code is right, the function calls n8n through the ngrok tunnel.
+5. n8n asks Google News for articles from the last seven days on that topic, sorts them, and picks eight.
+6. n8n immediately replies with the list: headline, newspaper, date, and link.
+7. The page displays the eight news items, numbered just like in the original post.
+8. Meanwhile, the page sends the headlines to the second function, `/api/sintesi`, which asks n8n to run the second recipe.
+9. The artificial intelligence writes the summary, and the page displays it above the list.
+
+### Why two calls instead of one
+At first, we did everything in a single step. However, the artificial intelligence sometimes takes quite a long time—up to nearly three minutes—while the connection between the website and the server waits for a maximum of about one hundred seconds. When time ran out, the site showed an “error” even though the search had succeeded.
+
+The solution was to split the work. The list of headlines is fast (a couple of seconds) and arrives right away. The summary is slow and arrives later, in a second request. If the artificial intelligence is running late, the person searching still sees the news, and the summary pops in when it's ready. If it doesn't arrive, the page still works.
+
+It’s just like at a restaurant: the waiter brings the bread right away, and then, when it’s ready, the main course.
+
+### How we protected the system
+* **The access code.** Without the right code, the function doesn't even call n8n. The code isn't written inside the web page: it is saved as a “Secret” on Cloudflare—meaning inside a locked drawer that the site's code can use, but nobody can read from the dashboard. A three-digit code only has a thousand combinations, so it’s convenient but easy to guess with a program. With six digits or more, protection improves drastically at no cost.
+* **Hidden n8n address.** The browser never calls the server directly: it only talks to the website. The tunnel's address is saved in Cloudflare’s settings and never appears in the page's code.
+* **The page doesn't trust what comes from the internet.** Newspaper headlines are inserted into the page as plain text, not as code. That way, a malicious headline cannot execute commands in the visitor's browser.
+* **Input limits.** The topic is trimmed to 80 characters and the text for the summary to 4,000, so nobody can send massive payloads.
+* **n8n editor closed to the public.** The ngrok tunnel can be configured to only allow addresses starting with `/webhook/notizie` and reply “forbidden” to everything else. This way, a friend using the page cannot open n8n and alter the recipes: the editor can only be accessed from the server. This rule is the final step in securing the system.
+
+### Problems encountered and what they taught us
+
+| What happened | Why | How it was solved |
+| :--- | :--- | :--- |
+| **Error 404 “webhook not registered”** | The workflow wasn't published (active), or a new node was added without republishing | Republish the workflow after every change to the webhooks |
+| **Formatting error in Docker file** | A misaligned line and a tab instead of spaces: indentation matters in YAML files | Use spaces only and check with `docker compose config` |
+| **CORS error in the browser** | For security, browsers block calls from a site to another domain, and ngrok wasn't responding properly | The page calls its own site and the Cloudflare function forwards to n8n: no cross-domain calls |
+| **Function said “missing variable”** | Cloudflare settings only apply to deployments made after their creation | Redeploy after creating or changing a Secret |
+| **Error 524, timeout** | The artificial intelligence was slow and exceeded the ~100-second limit | Split into two calls: list immediately, summary later |
+| **“Invalid JSON” in n8n** | The response body field was too fragile | Use the “First Incoming Item” option, which replies with the node's output without hand-writing JSON |
+| **“Wrong code”** | The typed code didn't match the Secret, possibly due to an extra space | Recreate the Secret, trim surrounding spaces, and test with `curl` to rule out the web page |
+
+**Key takeaways:**
+* When something doesn't work, it helps to test one piece at a time: for example, with the `curl` command you can call n8n without going through the web page, helping you figure out if the issue is in the kitchen or the dining room.
+* After every change, you must do three things: save, publish (or deploy), and reload the page with `Ctrl+F5`, because browsers tend to keep an old cached copy.
+* Error messages are clues: read them in full and copy them when asking for help.
+
+### Small glossary
+
+| Word | What it means |
+| :--- | :--- |
+| **Webhook** | A web address you can send a request to in order to trigger a recipe in n8n |
+| **Workflow** | The recipe: a series of connected blocks, each with a specific task |
+| **RSS** | An automatically updated list of headlines, designed to be read by programs |
+| **Tunnel** | A connection that makes a computer reachable from the internet when it normally isn't |
+| **Cloudflare Pages** | The service that hosts and publishes the website |
+| **Function (Pages Function)** | A small program running on Cloudflare’s computers, right alongside the website |
+| **Secret** | A hidden setting, like a password, that the program can use but never display |
+| **CORS** | The rule browsers use to decide whether a website is allowed to talk to another web address |
+| **Timeout** | The maximum waiting time: beyond this limit, the request is aborted |
+| **Deploy** | Publishing a new version of the website |
+| **Container** | An isolated “box” where a program runs, managed by Docker |
+| **JSON** | An organized way of writing data that different programs can understand |
+
+### Summary sheet
+
+| Element | Value |
+| :--- | :--- |
+| **Public page** | `notizie.html` on the personal website (`pages.dev`) |
+
+
+
+#############################################
+#############################################
+
+
+
+
+
+
+Come funziona la pagina delle ultime notizie
+Documentazione del progetto, spiegata in modo semplice · 20 dicembre 2026
+L’idea in una frase
+Una persona scrive un argomento (per esempio “Garlasco”) in una pagina web, inserisce un codice segreto e riceve una lista delle ultime notizie dei giornali italiani su quell’argomento, con una piccola sintesi scritta da un’intelligenza artificiale.
+Una storia per capirlo: il ristorante
+Immagina un ristorante.
+• La sala è la pagina web: è il posto dove il cliente si siede e ordina. Il cliente non entra mai in cucina.
+• Il cameriere è la funzione di Cloudflare: prende l’ordine, controlla che il cliente sappia la parola d’ordine e porta il foglietto in cucina.
+• Il tunnel segreto è ngrok: è il passaggio che collega la sala alla cucina, che si trova in un’altra casa (il mio server).
+• La cucina è n8n: segue una ricetta (il workflow) passo dopo passo.
+• Il fornitore è Google News: ogni giorno raccoglie i titoli di moltissimi giornali, e la cucina li ordina da lui.
+• L’assistente del cuoco è l’intelligenza artificiale (Gemini): legge i titoli e scrive due o tre frasi di riassunto.
+• Il buttafuori è la regola di sicurezza che lascia entrare in cucina solo il cameriere e tiene fuori tutti gli altri.
+Quando il cliente ordina, il cameriere va in cucina, la cucina prepara il piatto e il cameriere lo riporta in sala. Tutto il progetto è questo.
+I pezzi del puzzle
+1. La pagina web (notizie.html). È un file scritto in HTML, CSS e JavaScript. Contiene il campo dove scrivere l’argomento, il campo del codice e il pulsante “Cerca”. Il file sta in un archivio su GitHub (un posto dove si conservano i programmi) e Cloudflare Pages lo pubblica su internet all’indirizzo del sito personale. Ogni volta che si salvano le modifiche su GitHub, il sito si aggiorna da solo.
+2. Le funzioni di Cloudflare (notizie.js e sintesi.js). Sono due piccoli programmi che girano sui computer di Cloudflare. Fanno da cameriere: controllano il codice di accesso, puliscono quello che arriva (per esempio tagliano gli argomenti troppo lunghi) e poi chiamano n8n. Il motivo per cui esistono è spiegato più sotto.
+3. Il tunnel ngrok. n8n gira sul mio server, che normalmente non è visibile da internet. ngrok crea un indirizzo pubblico che porta fino a n8n, come una porta sul retro che ha sempre lo stesso numero civico.
+4. n8n e il workflow. n8n è un programma dove si costruiscono “ricette” a blocchi: ogni blocco fa una cosa e passa il risultato al successivo. Nel nostro progetto ci sono due ricette:
+• la ricetta notizie: riceve l’argomento, chiede i titoli a Google News, li ordina dal più recente e ne tiene otto;
+• la ricetta notizie-sintesi: riceve i titoli e chiede all’intelligenza artificiale di scrivere il riassunto.
+5. Google News (RSS). Invece di visitare uno per uno i siti dei giornali, che sono tutti fatti in modo diverso e spesso si difendono dai programmi automatici, usiamo il servizio RSS di Google News: è come un elenco ufficiale dei titoli, già pronto e sempre aggiornato.
+6. L’intelligenza artificiale (Gemini). Riceve solo i titoli e scrive una breve sintesi in italiano. I link agli articoli, invece, non li scrive lei: li mette il programma. In questo modo l’AI non può inventare un indirizzo che non esiste.
+7. Docker. n8n, il database e ngrok girano in “scatole” chiamate container. Un file di configurazione (docker-compose.yml) elenca le scatole e come collegarle, così basta un comando per accendere tutto.
+Cosa succede quando qualcuno cerca una notizia
+1.  La persona apre la pagina, scrive l’argomento e il codice, poi preme Cerca.
+2.  La pagina manda l’argomento e il codice alla funzione /api/notizie sullo stesso sito.
+3.  La funzione controlla il codice. Se è sbagliato risponde “Codice errato” e si ferma lì.
+4.  Se il codice è giusto, la funzione chiama n8n attraverso il tunnel ngrok.
+5.  n8n chiede a Google News gli articoli degli ultimi sette giorni sull’argomento, li ordina e ne sceglie otto.
+6.  n8n risponde subito con la lista: titolo, giornale, data e link.
+7.  La pagina mostra le otto notizie, numerate come nel post di partenza.
+8.  Intanto la pagina manda i titoli alla seconda funzione, /api/sintesi, che chiede a n8n la seconda ricetta.
+9.  L’intelligenza artificiale scrive il riassunto e la pagina lo mostra sopra la lista.
+Perché due chiamate invece di una
+All’inizio facevamo tutto in una volta sola. Ma l’intelligenza artificiale a volte impiega parecchio tempo, anche quasi tre minuti, mentre il collegamento tra sito e server aspetta al massimo circa cento secondi. Quando il tempo finiva, il sito diceva “errore” anche se la ricerca era andata a buon fine.
+La soluzione è stata dividere il lavoro. La lista dei titoli è veloce (un paio di secondi) e arriva subito. La sintesi è lenta e arriva dopo, in una seconda richiesta. Se l’intelligenza artificiale è in ritardo, chi cerca vede comunque le notizie e la sintesi si aggiunge quando è pronta. Se non arriva, la pagina funziona lo stesso.
+È come al ristorante: il cameriere porta subito il pane e poi, quando è pronto, il piatto principale.
+Come abbiamo protetto il sistema
+Il codice di accesso. Senza il codice giusto la funzione non chiama nemmeno n8n. Il codice non è scritto nella pagina: è salvato come “Secret” su Cloudflare, cioè in un cassetto che il codice del sito può usare ma che nessuno può leggere dal pannello. Un codice di tre cifre ha solo mille combinazioni, quindi è comodo ma facile da indovinare con un programma. Con sei cifre o più la protezione migliora molto, senza costi.
+L’indirizzo di n8n nascosto. Il browser non chiama mai direttamente il server: parla solo con il sito. L’indirizzo del tunnel è salvato nelle impostazioni di Cloudflare e non compare nel codice della pagina.
+La pagina non si fida di quello che arriva da internet. I titoli dei giornali vengono inseriti nella pagina come semplice testo, non come codice. Così un titolo malevolo non può far eseguire comandi nel browser di chi visita.
+Limiti sugli input. L’argomento è tagliato a 80 caratteri e il testo per la sintesi a 4000, così nessuno può mandare messaggi enormi.
+L’editor di n8n chiuso al pubblico. Il tunnel ngrok può essere configurato per lasciare passare solo gli indirizzi che iniziano con /webhook/notizie e rispondere “vietato” a tutto il resto. In questo modo l’amico che usa la pagina non può aprire n8n e modificare le ricette: l’editor si usa solo dal server. Questa regola è l’ultimo passo della messa in sicurezza.
+I problemi incontrati e cosa ci hanno insegnato
+Cosa è successo	Perché	Come si è risolto
+Errore 404 “webhook non registrato”	Il workflow non era pubblicato (attivo), oppure era stato aggiunto un nodo nuovo senza ripubblicare	Pubblicare di nuovo il workflow dopo ogni modifica ai webhook
+Errore di formato nel file di Docker	Una riga rientrata male e un tab al posto degli spazi: nei file YAML il rientro conta	Usare solo spazi e controllare con docker compose config
+Errore CORS nel browser	Il browser blocca per sicurezza le chiamate da un sito a un altro dominio, e ngrok non rispondeva come serviva	La pagina chiama il proprio sito e la funzione Cloudflare inoltra a n8n: nessuna chiamata tra domini diversi
+La funzione diceva “variabile mancante”	Le impostazioni di Cloudflare si applicano solo ai deploy successivi alla loro creazione	Rifare il deploy dopo aver creato o cambiato un Secret
+Errore 524, tempo scaduto	L’intelligenza artificiale era lenta e superava il limite di circa cento secondi	Dividere in due chiamate: lista subito, sintesi dopo
+“Invalid JSON” in n8n	Il campo del corpo della risposta era troppo delicato	Usare l’opzione “First Incoming Item”, che risponde con l’output del nodo senza scrivere JSON a mano
+“Codice errato”	Il codice scritto non coincideva con il Secret, forse per uno spazio in più	Ricreare il Secret, ignorare gli spazi ai lati e riprovare con curl per escludere la pagina
+Le lezioni principali:
+• Quando qualcosa non funziona, conviene provare una parte alla volta: per esempio con il comando curl si può chiamare n8n senza passare dalla pagina, e così si capisce se il guasto è nella cucina o in sala.
+• Dopo ogni modifica bisogna fare tre cose: salvare, pubblicare (o fare il deploy) e ricaricare la pagina con Ctrl+F5, perché il browser tende a tenere una copia vecchia.
+• Il messaggio di errore è un indizio: va letto per intero e copiato nella richiesta di aiuto.
+Piccolo glossario
+Parola	Cosa significa
+Webhook	Un indirizzo internet a cui si può mandare una richiesta per far partire una ricetta in n8n
+Workflow	La ricetta: una serie di blocchi collegati, ognuno con un compito
+RSS	Un elenco di titoli aggiornato automaticamente, pensato per essere letto dai programmi
+Tunnel	Un collegamento che rende raggiungibile da internet un computer che normalmente non lo è
+Cloudflare Pages	Il servizio che pubblica il sito
+Funzione (Pages Function)	Un piccolo programma che gira sui computer di Cloudflare, accanto al sito
+Secret	Un’impostazione segreta, come una password, che il programma può usare ma non mostrare
+CORS	La regola con cui il browser decide se un sito può parlare con un altro indirizzo
+Timeout	Il tempo massimo di attesa: oltre, la richiesta viene interrotta
+Deploy	La pubblicazione di una nuova versione del sito
+Container	Una “scatola” isolata dove gira un programma, gestita da Docker
+JSON	Un modo ordinato di scrivere dati, che programmi diversi capiscono
+Scheda riassuntiva
+Elemento	Valore
+Pagina pubblica	notizie.html sul sito personale (pages.dev)
+Funzioni sul sito	/api/notizie e /api/sintesi, nella cartella functions/api del repository
+Webhook in n8n	/webhook/notizie (lista) e /webhook/notizie-sintesi (sintesi)
+Impostazioni su Cloudflare	ACCESS_CODE (Secret, il codice di accesso) e N8N_WEBHOOK_URL (Secret, l’indirizzo del webhook)
+Fonte delle notizie	Google News RSS, ultimi 7 giorni, fino a 8 titoli
+Intelligenza artificiale	Gemini, solo per il riassunto di 2 o 3 frasi
+Collegamento al server	Container ngrok nello stesso docker-compose di n8n
+Idee per andare avanti
+• Allungare il codice di accesso a sei cifre o più.
+• Aggiungere altri feed RSS di giornali specifici e unirli alla lista.
+• Limitare il numero di ricerche al minuto per evitare abusi.
+• Far scegliere alla pagina il periodo (ultimo giorno, ultima settimana).
+• Salvare le ricerche più richieste per rispondere più in fretta.
