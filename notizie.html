@@ -11,14 +11,18 @@
     }
     body { font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg);
            max-width:720px; margin:2rem auto; padding:0 1rem; line-height:1.5; }
-    form { display:flex; gap:.5rem; flex-wrap:wrap; }
-    input { padding:.6rem; font-size:1rem; border:1px solid var(--muted);
+    form { display:flex; flex-direction:column; gap:.6rem; }
+    .riga { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+    input, select { padding:.55rem; font-size:1rem; border:1px solid var(--muted);
             border-radius:8px; background:var(--bg); color:var(--fg); }
     #tema { flex:1; min-width:180px; }
     #codice { width:5.5rem; }
+    label { display:flex; gap:.4rem; align-items:center; color:var(--muted); font-size:.9rem; }
+    #boxDate[hidden], #altre[hidden] { display:none; }
     button { padding:.6rem 1rem; font-size:1rem; border:0; border-radius:8px;
              background:var(--accent); color:#000; cursor:pointer; }
     button:disabled { opacity:.5; cursor:wait; }
+    #altre { margin:1rem 0; }
     #stato { color:var(--muted); margin:1rem 0; }
     #sintesi { background:var(--card); padding:.8rem 1rem; border-radius:8px; margin:1rem 0; }
     ol { padding-left:0; list-style:none; }
@@ -30,26 +34,71 @@
 <body>
   <h1>📰 Ultime notizie</h1>
   <form id="form">
-    <input id="tema" type="text" maxlength="80" placeholder="Scrivi un tema, es. Garlasco" required>
-    <input id="codice" type="password" inputmode="numeric" maxlength="12" placeholder="Codice" autocomplete="off" required>
-    <button id="vai" type="submit">Cerca</button>
+    <div class="riga">
+      <input id="tema" type="text" maxlength="80" placeholder="Scrivi un tema, es. Garlasco" required>
+      <input id="codice" type="password" inputmode="numeric" maxlength="12" placeholder="Codice" autocomplete="off" required>
+    </div>
+    <div class="riga">
+      <label>Lingua
+        <select id="lingua">
+          <option value="it" selected>Italiano</option>
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+      <label>Periodo
+        <select id="periodo">
+          <option value="1d">Ultime 24 ore</option>
+          <option value="7d" selected>Ultimi 7 giorni</option>
+          <option value="30d">Ultimi 30 giorni</option>
+          <option value="date">Date personalizzate</option>
+        </select>
+      </label>
+      <span id="boxDate" class="riga" hidden>
+        <label>Dal <input type="date" id="dal"></label>
+        <label>Al <input type="date" id="al"></label>
+      </span>
+    </div>
+    <div><button id="vai" type="submit">Cerca</button></div>
   </form>
   <div id="stato"></div>
   <div id="sintesi" hidden></div>
   <ol id="lista"></ol>
+  <button id="altre" type="button" hidden></button>
 
   <script>
+    const PER_PAGINA = 20;
+    const LOCALE = { it: "it-IT", en: "en-GB", de: "de-DE" };
+
     const form = document.getElementById("form");
     const inputTema = document.getElementById("tema");
     const inputCodice = document.getElementById("codice");
+    const selLingua = document.getElementById("lingua");
+    const selPeriodo = document.getElementById("periodo");
+    const boxDate = document.getElementById("boxDate");
+    const inputDal = document.getElementById("dal");
+    const inputAl = document.getElementById("al");
     const bottone = document.getElementById("vai");
     const stato = document.getElementById("stato");
     const sintesi = document.getElementById("sintesi");
     const lista = document.getElementById("lista");
+    const altre = document.getElementById("altre");
+
+    let tutte = [];
+    let mostrate = 0;
+    let localeCorrente = LOCALE.it;
 
     try { inputCodice.value = sessionStorage.getItem("codice") || ""; } catch (e) {}
 
-    const numeroEmoji = n => String(n).replace(/\d/g, d => d + "\uFE0F\u20E3");
+    const oggi = new Date().toISOString().slice(0, 10);
+    inputDal.max = oggi;
+    inputAl.max = oggi;
+
+    selPeriodo.addEventListener("change", () => {
+      boxDate.hidden = selPeriodo.value !== "date";
+    });
+
+    const numero = n => n <= 10 ? String(n).replace(/\d/g, d => d + "\uFE0F\u20E3") : n + ".";
 
     async function chiama(url, dati, ms) {
       const ctrl = new AbortController();
@@ -70,56 +119,90 @@
       }
     }
 
+    function disegnaProssime() {
+      const fetta = tutte.slice(mostrate, mostrate + PER_PAGINA);
+      for (const n of fetta) {
+        const li = document.createElement("li");
+
+        const titolo = document.createElement("div");
+        titolo.textContent = numero(n.n) + " " + n.titolo;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const data = n.data ? new Date(n.data).toLocaleString(localeCorrente) : "";
+        meta.textContent = [n.fonte, data].filter(Boolean).join(" · ");
+
+        li.append(titolo, meta);
+
+        if (/^https?:\/\//.test(n.link)) {
+          const a = document.createElement("a");
+          a.href = n.link;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = "Leggi l'articolo";
+          li.append(a);
+        }
+        lista.append(li);
+      }
+      mostrate += fetta.length;
+
+      const restano = tutte.length - mostrate;
+      altre.hidden = restano <= 0;
+      altre.textContent = "Mostra altre (" + restano + ")";
+    }
+
+    altre.addEventListener("click", disegnaProssime);
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const tema = inputTema.value.trim();
       const codice = inputCodice.value.trim();
+      const lingua = selLingua.value;
       if (!tema || !codice) return;
 
+      const dati = { tema, codice, lingua, periodo: "7d", dal: "", al: "" };
+
+      if (selPeriodo.value === "date") {
+        if (!inputDal.value && !inputAl.value) {
+          stato.textContent = "Scegli almeno una data.";
+          return;
+        }
+        if (inputDal.value && inputAl.value && inputDal.value > inputAl.value) {
+          stato.textContent = "La data iniziale è dopo quella finale.";
+          return;
+        }
+        dati.dal = inputDal.value;
+        dati.al = inputAl.value;
+      } else {
+        dati.periodo = selPeriodo.value;
+      }
+
+      localeCorrente = LOCALE[lingua] || LOCALE.it;
       bottone.disabled = true;
       stato.textContent = "Cerco le ultime notizie…";
       sintesi.hidden = true;
+      altre.hidden = true;
       lista.replaceChildren();
+      tutte = [];
+      mostrate = 0;
 
       try {
-        const dati = await chiama("/api/notizie", { tema, codice }, 60000);
+        const r1 = await chiama("/api/notizie", dati, 60000);
         try { sessionStorage.setItem("codice", codice); } catch (e) {}
 
-        if (!dati || !dati.notizie || dati.notizie.length === 0) {
-          stato.textContent = "Nessuna notizia recente trovata per “" + tema + "”.";
+        if (!r1 || !r1.notizie || r1.notizie.length === 0) {
+          stato.textContent = "Nessuna notizia trovata per “" + tema + "” con queste impostazioni.";
           return;
         }
 
-        stato.textContent = "Notizie su “" + dati.tema + "” · sto scrivendo la sintesi…";
-
-        for (const n of dati.notizie) {
-          const li = document.createElement("li");
-
-          const titolo = document.createElement("div");
-          titolo.textContent = numeroEmoji(n.n) + " " + n.titolo;
-
-          const meta = document.createElement("div");
-          meta.className = "meta";
-          const data = n.data ? new Date(n.data).toLocaleString("it-IT") : "";
-          meta.textContent = [n.fonte, data].filter(Boolean).join(" · ");
-
-          li.append(titolo, meta);
-
-          if (/^https?:\/\//.test(n.link)) {
-            const a = document.createElement("a");
-            a.href = n.link;
-            a.target = "_blank";
-            a.rel = "noopener noreferrer";
-            a.textContent = "Leggi l'articolo";
-            li.append(a);
-          }
-          lista.append(li);
-        }
-
+        tutte = r1.notizie;
+        const conteggio = tutte.length + (tutte.length === 1 ? " risultato" : " risultati");
+        stato.textContent = "Notizie su “" + r1.tema + "” · " + conteggio + " · sto scrivendo la sintesi…";
+        disegnaProssime();
         bottone.disabled = false;
 
         try {
-          const s = await chiama("/api/sintesi", { tema, codice, testo: dati.testo }, 95000);
+          const s = await chiama("/api/sintesi", { tema, codice, lingua, testo: r1.testo }, 95000);
           const testoSintesi = s && (s.sintesi || s.text);
           if (testoSintesi) {
             sintesi.textContent = testoSintesi;
@@ -128,7 +211,7 @@
         } catch (_) {
           /* la sintesi è facoltativa */
         }
-        stato.textContent = "Notizie su “" + dati.tema + "”";
+        stato.textContent = "Notizie su “" + r1.tema + "” · " + conteggio;
       } catch (err) {
         stato.textContent = err.name === "AbortError"
           ? "Tempo scaduto, riprova."
