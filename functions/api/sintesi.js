@@ -12,12 +12,13 @@ export async function onRequestPost({ request, env }) {
   let body = {};
   try { body = await request.json(); } catch (e) {}
 
-  if (String(body.codice || "") !== String(env.ACCESS_CODE)) {
+  if (String(body.codice || "").trim() !== String(env.ACCESS_CODE).trim()) {
     return json({ error: "Codice errato" }, 401);
   }
 
   const tema = String(body.tema || "").trim().slice(0, 80);
-  const testo = String(body.testo || "").slice(0, 4000);
+  const testo = String(body.testo || "").slice(0, 6000);
+  const lingua = ["it", "en", "de"].includes(body.lingua) ? body.lingua : "it";
   if (!tema || !testo) return json({ error: "Dati mancanti" }, 400);
 
   const base = (env.N8N_WEBHOOK_URL || FALLBACK).replace(/\/notizie$/, "");
@@ -30,7 +31,7 @@ export async function onRequestPost({ request, env }) {
         "Content-Type": "application/json",
         "ngrok-skip-browser-warning": "true"
       },
-      body: JSON.stringify({ tema, testo })
+      body: JSON.stringify({ tema, testo, lingua })
     });
 
     const text = await upstream.text();
