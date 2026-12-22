@@ -29,7 +29,8 @@ export async function onRequestPost({ request, env }) {
       signal: AbortSignal.timeout(90000),
       headers: {
         "Content-Type": "application/json",
-        "ngrok-skip-browser-warning": "true"
+        "ngrok-skip-browser-warning": "true",
+         "X-N8N-Secret": env.N8N_SECRET, 
       },
       body: JSON.stringify({ tema, testo, lingua })
     });
