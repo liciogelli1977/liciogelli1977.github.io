@@ -1,5 +1,5 @@
 export async function onRequestPost({ request, env }) {
-  if (!env.ACCESS_CODE || request.headers.get("X-Access-Code") !== env.ACCESS_CODE) {
+  if (!env.CODE_VOICE || request.headers.get("X-Access-Code") !== env.CODE_VOICE) {
     return new Response("Codice errato", { status: 401 });
   }
 
