@@ -1,185 +1,101 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Record → n8n Webhook → Play</title>
+  <title>Registra → n8n → Ascolta</title>
   <style>
     body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; max-width: 760px; }
     button { padding: 10px 14px; margin-right: 8px; margin-bottom: 8px; cursor: pointer; }
     .row { margin: 12px 0; }
-    .status { padding: 10px; background: #f6f6f6; border-radius: 8px; white-space: pre-wrap; }
+    .status { padding: 10px; background: #f6f6f6; color: #222; border-radius: 8px; white-space: pre-wrap; }
+    input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
     audio { width: 100%; margin-top: 8px; }
-    .small { color: #555; font-size: 14px; }
   </style>
 </head>
-
 <body>
-  <h1>Record → n8n → Play</h1>
+  <h1>Registra → n8n → Ascolta</h1>
 
   <div class="row">
-    <label class="small">n8n Webhook URL</label><br/>
-    <input id="url" style="width:100%;padding:10px;font-size:14px;"
-      value="WEBHOOK_URL"
-      placeholder="https://<your-instance>.app.n8n.cloud/webhook/...." />
-    <div class="small">Tip: use the <b>Test URL</b> while you’re building, then swap to the <b>Production URL</b>.</div>
+    <label for="code">Codice di accesso</label>
+    <input id="code" type="password" autocomplete="off" />
   </div>
 
   <div class="row">
-    <button id="startBtn">🎙️ Start recording</button>
+    <button id="startBtn">🎙️ Registra</button>
     <button id="stopBtn" disabled>⏹ Stop</button>
-    <button id="sendBtn" disabled>➡️ Send to n8n</button>
+    <button id="sendBtn" disabled>➡️ Invia</button>
   </div>
 
-  <div class="row">
-    <div class="small">Local recording preview</div>
-    <audio id="localPlayer" controls></audio>
-  </div>
-
-  <div class="row">
-    <div class="small">Response audio from n8n</div>
-    <audio id="remotePlayer" controls></audio>
-  </div>
-
-  <div class="row status" id="status">Idle.</div>
+  <div class="row">La tua registrazione<audio id="localPlayer" controls></audio></div>
+  <div class="row">Risposta<audio id="remotePlayer" controls></audio></div>
+  <div class="row status" id="status">Pronto.</div>
 
 <script>
 (() => {
-  const statusEl = document.getElementById("status");
-  const urlEl = document.getElementById("url");
-
-  const startBtn = document.getElementById("startBtn");
-  const stopBtn  = document.getElementById("stopBtn");
-  const sendBtn  = document.getElementById("sendBtn");
-
-  const localPlayer  = document.getElementById("localPlayer");
-  const remotePlayer = document.getElementById("remotePlayer");
-
-  let mediaRecorder = null;
-  let chunks = [];
-  let recordedBlob = null;
-
-  function setStatus(msg) {
-    statusEl.textContent = msg;
-  }
+  const $ = (id) => document.getElementById(id);
+  const startBtn = $("startBtn"), stopBtn = $("stopBtn"), sendBtn = $("sendBtn");
+  const setStatus = (msg) => { $("status").textContent = msg; };
+  let mediaRecorder = null, chunks = [], recordedBlob = null;
 
   function pickMimeType() {
-    // Chrome usually supports webm/opus; wav recording isn't typically supported by MediaRecorder.
-    const candidates = [
-      "audio/webm;codecs=opus",
-      "audio/webm",
-      "audio/ogg;codecs=opus",
-      "audio/ogg"
-    ];
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/ogg"];
     return candidates.find(t => MediaRecorder.isTypeSupported(t)) || "";
   }
 
   async function startRecording() {
-    setStatus("Requesting microphone permission…");
+    setStatus("Richiesta del microfono…");
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
     chunks = [];
     recordedBlob = null;
-
     const mimeType = pickMimeType();
     mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
-
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
     mediaRecorder.onstop = () => {
-      // stop tracks to release mic
       stream.getTracks().forEach(t => t.stop());
-
       recordedBlob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
-      const localUrl = URL.createObjectURL(recordedBlob);
-      localPlayer.src = localUrl;
-
-      setStatus(
-        `Recorded ${Math.round(recordedBlob.size/1024)} KB\n` +
-        `MIME: ${recordedBlob.type}\n` +
-        `Ready to send.`
-      );
-
+      $("localPlayer").src = URL.createObjectURL(recordedBlob);
+      setStatus(`Registrati ${Math.round(recordedBlob.size / 1024)} KB. Pronto per l’invio.`);
       sendBtn.disabled = false;
     };
-
     mediaRecorder.start();
-    setStatus(`Recording… (MIME: ${mediaRecorder.mimeType || "default"})`);
+    setStatus("Registrazione in corso…");
     startBtn.disabled = true;
     stopBtn.disabled = false;
     sendBtn.disabled = true;
   }
 
   function stopRecording() {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") {
-      mediaRecorder.stop();
-    }
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
     stopBtn.disabled = true;
     startBtn.disabled = false;
   }
 
-  async function sendToN8n() {
-    const webhookUrl = urlEl.value.trim();
-    if (!webhookUrl || webhookUrl === "WEBHOOK_URL") {
-      alert("Paste your n8n webhook URL first.");
-      return;
-    }
-    if (!recordedBlob) {
-      alert("Record something first.");
-      return;
-    }
+  async function send() {
+    const code = $("code").value.trim();
+    if (!code) return setStatus("Inserisci il codice di accesso.");
+    if (!recordedBlob) return setStatus("Prima registra qualcosa.");
 
-    setStatus("Uploading audio to n8n…");
-
-    // Send as multipart/form-data
+    setStatus("Invio in corso…");
     const form = new FormData();
-    // Field name "audio" — you’ll read this in n8n as the incoming binary
     form.append("audio", recordedBlob, "recording.webm");
 
-    let res;
-    try {
-      res = await fetch(webhookUrl, {
-        method: "POST",
-        body: form
-      });
-    } catch (err) {
-      setStatus("Fetch failed (likely CORS or network).\n\n" + String(err));
-      return;
-    }
+    const res = await fetch("/api/voice", {
+      method: "POST",
+      headers: { "X-Access-Code": code },
+      body: form
+    });
+    if (!res.ok) return setStatus(`Errore HTTP ${res.status}\n${await res.text()}`);
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      setStatus(`n8n returned HTTP ${res.status}\n\n${text}`);
-      return;
-    }
-
-    const contentType = res.headers.get("content-type") || "";
-    setStatus(`Got response. Content-Type: ${contentType}\nDownloading audio…`);
-
-    const outBlob = await res.blob();
-
-    const outUrl = URL.createObjectURL(outBlob);
-    remotePlayer.src = outUrl;
-
-    setStatus(
-      `Done.\n` +
-      `Response bytes: ${Math.round(outBlob.size/1024)} KB\n` +
-      `Response MIME: ${outBlob.type || contentType || "unknown"}\n` +
-      `Playing below.`
-    );
-
-    remotePlayer.play().catch(() => {});
+    const out = await res.blob();
+    $("remotePlayer").src = URL.createObjectURL(out);
+    setStatus(`Fatto (${Math.round(out.size / 1024)} KB).`);
+    $("remotePlayer").play().catch(() => {});
   }
 
-  startBtn.addEventListener("click", () => startRecording().catch(err => {
-    setStatus("Could not start recording:\n" + String(err));
-  }));
+  startBtn.addEventListener("click", () => startRecording().catch(e => setStatus("Impossibile registrare:\n" + e)));
   stopBtn.addEventListener("click", stopRecording);
-  sendBtn.addEventListener("click", () => sendToN8n().catch(err => {
-    setStatus("Send failed:\n" + String(err));
-  }));
+  sendBtn.addEventListener("click", () => send().catch(e => setStatus("Invio fallito:\n" + e)));
 })();
 </script>
 </body>
