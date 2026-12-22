@@ -8,6 +8,7 @@ export async function onRequestPost({ request, env }) {
     });
 
   if (!env.ACCESS_CODE) return json({ error: "Accesso non configurato" }, 500);
+  if (!env.N8N_SECRET) return json({ error: "Secret non configurato" }, 500);
 
   let body = {};
   try { body = await request.json(); } catch (e) {}
@@ -33,7 +34,8 @@ export async function onRequestPost({ request, env }) {
       signal: AbortSignal.timeout(60000),
       headers: {
         "Content-Type": "application/json",
-        "ngrok-skip-browser-warning": "true"
+        "ngrok-skip-browser-warning": "true",
+        "X-N8N-Secret": env.N8N_SECRET
       },
       body: JSON.stringify({ tema, lingua, periodo, dal, al })
     });
