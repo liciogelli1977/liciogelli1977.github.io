@@ -5,6 +5,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Adriano – IT, Python und KI</title>
+<link rel="stylesheet" href="hiper/assets/css/main.css">
+<noscript><link rel="stylesheet" href="hiper/assets/css/noscript.css"></noscript>
+<style>
+  :root {
+    --sidebar-bg: #1E293B;
+    --bg-intro: #F3EFE6;       /* Avorio caldo */
+    --bg-projects: #DCE8F2;    /* Celeste tenue */
+    --bg-card: #FAF8F5;        /* Avorio chiaro card */
+    --accent: #2B5B6C;
+    --accent-hover: #1E424F;
+    --text-dark: #1E293B;
+    --text-muted: #475569;
+  }
+  .foto { width: 13em; height: 13em; object-fit: cover; border-radius: 50%; margin-bottom: 1.5em; border: 4px solid var(--accent); }
+  #sidebar { background: var(--sidebar-bg) !important; }
+  #sidebar nav a { color: rgba(255,255,255,0.75) !important; }
+  #sidebar nav a.active, #sidebar nav a:hover { color: #FFFFFF !important; }
+  #sidebar nav a:after { background-image: none !important; background-color: #7DD3FC !important; }
+
+  .wrapper.style1 { background-color: var(--bg-intro) !important; color: var(--text-dark) !important; }
+  .wrapper.style3 { background-color: var(--bg-projects) !important; color: var(--text-dark) !important; }
+  .wrapper.style1-alt { background-color: var(--sidebar-bg) !important; color: #CBD5E1 !important; }
+
+  h1, h2, h3 { color: var(--text-dark) !important; }
+  p { color: var(--text-muted) !important; }
+  a { color: var(--accent) !important; border-bottom-color: rgba(43, 91, 108, 0.3) !important; }
+
+  .features { background: var(--bg-card) !important; border: 1px solid #C5D5E4 !important; border-radius: 8px; }
+  .features section { border-color: #E2E8F0 !important; }
+  .features .icon.major { background: var(--accent) !important; color: #FFFFFF !important; }
+
+  .button {
+    background-color: var(--accent) !important;
+    color: #FFFFFF !important;
+    border-color: var(--accent) !important;
+  }
+  .button:hover { background-color: var(--accent-hover) !important; }
+
+  #footer a { color: #E2E8F0 !important; }
+  #footer .legal-links { margin-top: 0.75em; font-size: 0.85em; }
+</style>
+</head>
+<body class="is-preload">
+<section id="sidebar"><div class="inner"><nav><ul>
+  <li><a href="#intro">Start</a></li>
+  <li><a href="#projekte">Projekte</a></li>
+  <li><a href="#kontakt">Kontakt</a></li>
+</ul></nav></div></section>
+
+<div id="wrapper">
+  <section id="intro" class="wrapper style1 fullscreen fade-up"><div class="inner">
+    <img class="foto" src="hiper/images/foto.jpg" alt="Foto von Adriano">
+    <h1>Adriano</h1>
+    <p>IT-Helpdesk im Raum München, Studienabschluss in Informatik-Ingenieurwesen. Fokus auf Python, KI-Automatisierung (n8n), Netzwerke und Systemadministration.</p>
+    <ul class="actions"><li><a href="#projekte" class="button scrolly">Projekte ansehen</a></li></ul>
+  </div></section>
+
+  <section id="projekte" class="wrapper style3 fade-up"><div class="inner">
+    <h2>Projekte</h2>
+    <div class="features">
+      <section><span class="icon solid major fa-newspaper"></span>
+        <h3 href="./notizie.html">Nachrichten-Workflow</h3>
+        <p>Ein n8n-Workflow, der Nachrichtenlisten zu einem gewählten Thema erstellt.</p></section>
+      <section><span class="icon solid major fa-microphone"></span>
+        <h3>Sprach-Workflow</h3>
+        <p>Sprache zu Text und zurück, umgesetzt mit n8n.</p></section>
+    </div>
+  </div></section>
+
+  <section id="kontakt" class="wrapper style1 fade-up"><div class="inner">
+    <h2>Kontakt</h2>
+    <p><a href="mailto:DEINE@EMAIL.DE">DEINE@EMAIL.DE</a></p>
+  </div></section>
+</div>
+
+<footer id="footer" class="wrapper style1-alt"><div class="inner">
+  <ul class="menu">
+    <li>&copy; Adriano</li>
+    <li>Design: <a href="https://html5up.net">HTML5 UP</a></li>
+  </ul>
+  <ul class="menu legal-links">
+    <li><a href="Legal/Impressum.html">Impressum</a></li>
+    <li><a href="Legal/Datenschutz.html">Datenschutz</a></li>
+    <li><a href="Legal/Datenschutzerklaerung.html">Datenschutzerklärung</a></li>
+    <li><a href="Legal/Nutzungsbedingungen.html">Nutzungsbedingungen</a></li>
+  </ul>
+</div></footer>
+
+<script src="hiper/assets/js/jquery.min.js"></script>
+<script src="hiper/assets/js/jquery.scrollex.min.js"></script>
+<script src="hiper/assets/js/jquery.scrolly.min.js"></script>
+<script src="hiper/assets/js/browser.min.js"></script>
+<script src="hiper/assets/js/breakpoints.min.js"></script>
+<script src="hiper/assets/js/util.js"></script>
+<script src="hiper/assets/js/main.js"></script>
+</body>
+</html>
+<!DOCTYPE HTML>
+<!-- Hyperspace by HTML5 UP | html5up.net | @ajlkn | CCA 3.0 license (html5up.net/license) -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adriano – IT, Python und KI</title>
 <link rel="stylesheet" href="assets/css/main.css">
 <noscript><link rel="stylesheet" href="assets/css/noscript.css"></noscript>
 <style>
