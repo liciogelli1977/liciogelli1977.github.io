@@ -64,6 +64,23 @@
 
   #footer a { color: #E2E8F0 !important; }
   #footer .legal-links { margin-top: 0.75em; font-size: 0.85em; }
+    
+    
+      label { color: var(--text-dark) !important; font-weight: 600; }
+  input[type="text"], input[type="email"], textarea {
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: var(--text-dark) !important;
+    border-radius: 6px;
+  }
+  input[type="text"]:focus, input[type="email"]:focus, textarea:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px rgba(43, 91, 108, 0.2) !important;
+  }
+
+    
+    
+    
 </style>
 </head>
 <body class="is-preload">
@@ -103,10 +120,37 @@
     </div>
   </div></section>
 
-  <section id="kontakt" class="wrapper style1 fade-up"><div class="inner">
+    <section id="kontakt" class="wrapper style1 fade-up"><div class="inner">
     <h2>Kontakt</h2>
-    <p><a href="mailto:pierdano@gmail.com">pierdano@gmail.com</a></p>
+    <p>Haben Sie Fragen zu meinen Projekten oder eine offene Position? Schreiben Sie mir gerne direkt eine Nachricht:</p>
+    <form id="contact-form">
+      <!-- Inserisci qui la tua chiave ricevuta da Web3Forms -->
+      <input type="hidden" name="access_key" value="4586cfbd-b956-4a69-a772-79f0c54e3612">
+      <input type="hidden" name="subject" value="Neue Nachricht von deinem Portfolio">
+      <input type="checkbox" name="botcheck" style="display: none;">
+
+      <div class="fields">
+        <div class="field half">
+          <label for="name">Name</label>
+          <input type="text" name="name" id="name" required />
+        </div>
+        <div class="field half">
+          <label for="email">E-Mail</label>
+          <input type="email" name="email" id="email" required />
+        </div>
+        <div class="field">
+          <label for="message">Nachricht</label>
+          <textarea name="message" id="message" rows="4" required></textarea>
+        </div>
+      </div>
+      <ul class="actions">
+        <li><button type="submit" id="submit-btn" class="button primary">Nachricht senden</button></li>
+      </ul>
+      <!-- Qui apparirà la conferma senza cambiare pagina -->
+      <p id="form-result" style="display:none; font-weight:600; margin-top:1em;"></p>
+    </form>
   </div></section>
+
 </div>
 
 <footer id="footer" class="wrapper style1-alt"><div class="inner">
@@ -129,5 +173,54 @@
 <script src="hiper/assets/js/breakpoints.min.js"></script>
 <script src="hiper/assets/js/util.js"></script>
 <script src="hiper/assets/js/main.js"></script>
+    
+    <script>
+const form = document.getElementById('contact-form');
+const result = document.getElementById('form-result');
+const submitBtn = document.getElementById('submit-btn');
+
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+  const formData = new FormData(form);
+  const object = Object.fromEntries(formData);
+  const json = JSON.stringify(object);
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Wird gesendet...";
+  result.style.display = "block";
+  result.style.color = "#475569";
+  result.textContent = "Nachricht wird übermittelt...";
+
+  fetch("https://web3forms.com", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: json
+  })
+  .then(async (response) => {
+    let res = await response.json();
+    if (response.status == 200) {
+      result.style.color = "#2B5B6C";
+      result.textContent = "Vielen Dank! Ihre Nachricht wurde erfolgreich gesendet.";
+      form.reset();
+    } else {
+      result.style.color = "#B91C1C";
+      result.textContent = res.message || "Fehler beim Senden. Bitte versuchen Sie es erneut.";
+    }
+  })
+  .catch(error => {
+    result.style.color = "#B91C1C";
+    result.textContent = "Netzwerkfehler. Bitte prüfen Sie Ihre Verbindung.";
+  })
+  .finally(() => {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Nachricht senden";
+  });
+});
+</script>
+
+    
 </body>
 </html>
