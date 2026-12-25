@@ -24,8 +24,26 @@
   #sidebar nav a.active, #sidebar nav a:hover { color: #FFFFFF !important; }
   #sidebar nav a:after { background-image: none !important; background-color: #7DD3FC !important; }
 
-  .wrapper.style1 { background-color: var(--bg-intro) !important; color: var(--text-dark) !important; }
-  .wrapper.style3 { background-color: var(--bg-projects) !important; color: var(--text-dark) !important; }
+  /* Sfumatura dinamica per Start e Kontakt (da avorio chiaro a avorio lino) */
+  .wrapper.style1 { 
+    background: linear-gradient(135deg, #F6F5F2 0%, #E5E2DA 100%) !important; 
+    color: var(--text-dark) !important; 
+  }
+
+  /* Sfumatura dinamica per Projekte (da celeste ghiaccio a celeste polvere) */
+  .wrapper.style3 { 
+    background: linear-gradient(135deg, #E8F1F8 0%, #CFE0EE 100%) !important; 
+    color: var(--text-dark) !important; 
+  }
+
+  /* Leggera ombra per far "galleggiare" il riquadro dei progetti sullo sfumato */
+  .features { 
+    background: rgba(250, 249, 246, 0.92) !important; 
+    border: 1px solid #C5D5E4 !important; 
+    border-radius: 10px; 
+    box-shadow: 0 10px 25px rgba(30, 41, 59, 0.06);
+  }
+
   .wrapper.style1-alt { background-color: var(--sidebar-bg) !important; color: #CBD5E1 !important; }
 
   h1, h2, h3 { color: var(--text-dark) !important; }
