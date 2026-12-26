@@ -191,7 +191,7 @@ form.addEventListener('submit', function(e) {
   result.style.color = "#475569";
   result.textContent = "Nachricht wird übermittelt...";
 
-  fetch("https://web3forms.com", {
+  fetch("https://api.web3forms.com/submit", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
