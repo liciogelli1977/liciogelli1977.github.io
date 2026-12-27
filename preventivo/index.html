@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preventivo</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#dfe5ea;color:#17242f}
+main{max-width:760px;margin:20px auto;background:#fff;padding:32px;border-top:8px solid #1f4e79}
+h1{margin:0 0 16px;font-size:30px}h2{font-size:16px;margin:22px 0 8px;border-bottom:1px solid #b8c4ce}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+label{display:block;font-size:13px}input,textarea,select{width:100%;box-sizing:border-box;font:inherit;padding:7px;border:1px solid #9aabb8;border-radius:3px;background:#fff;color:inherit}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-variant-numeric:tabular-nums}td{padding:6px 0;border-bottom:1px solid #dde3e8}td+td{text-align:right}
+tr:last-child{font-size:21px;font-weight:700}
+button{font:inherit;padding:12px 22px;margin-top:20px;background:#1f4e79;color:#fff;border:0;border-radius:3px;cursor:pointer}
+.firma{display:none}
+@media print{body{background:#fff}main{margin:0;padding:0;border:0;max-width:none}button,#stato{display:none}input,textarea,select{border:0;padding:1px 0;appearance:none;resize:none}.firma{display:block;margin-top:50px}@page{margin:16mm}}
+</style></head><body><main>
+<h1>Preventivo</h1>
+<div class="g">
+<label>Numero<input id="numero"></label><label>Data<input id="data" type="date"></label>
+<label>Valido per (giorni)<input id="validita" type="number" value="30"></label></div>
+<h2>La tua ditta</h2><div class="g">
+<label>Nome / ragione sociale<input data-s id="ditta"></label><label>Indirizzo<input data-s id="dIndirizzo"></label>
+<label>Partita IVA<input data-s id="piva"></label><label>Codice fiscale<input data-s id="cf"></label>
+<label>Telefono<input data-s id="tel"></label><label>Email<input data-s id="email"></label></div>
+<h2>Cliente</h2><div class="g">
+<label>Nome<input id="cliente"></label><label>Indirizzo<input id="cIndirizzo"></label><label>P. IVA / codice fiscale<input id="cFiscale"></label></div>
+<h2>Lavoro</h2><label>Descrizione<textarea id="descrizione" rows="3"></textarea></label>
+<div class="g">
+<label>Materiale (€)<input class="n" id="materiale" type="number" min="0" step="0.01"></label>
+<label>Manodopera (ore)<input class="n" id="ore" type="number" min="0" step="0.25"></label>
+<label>Prezzo orario (€)<input class="n" id="prezzoOra" type="number" min="0" step="0.01"></label>
+<label>Costi fissi (€)<input class="n" id="fissi" type="number" min="0" step="0.01"></label>
+<label>IVA<select class="n" id="iva"><option value="22">22%</option><option value="10">10%</option><option value="4">4%</option><option value="0">0% (esente / forfettario)</option></select></label></div>
+<table><tr><td>Materiale</td><td id="rMat"></td></tr><tr><td>Manodopera</td><td id="rMan"></td></tr><tr><td>Costi fissi</td><td id="rFis"></td></tr><tr><td>Imponibile</td><td id="rImp"></td></tr><tr><td>IVA</td><td id="rIva"></td></tr><tr><td>Totale</td><td id="rTot"></td></tr></table>
+<h2>Condizioni</h2><label>Pagamento e note<textarea data-s id="note" rows="2">Pagamento: bonifico a 30 giorni dalla fine lavori.</textarea></label>
+<div class="firma">Firma per accettazione: ______________________</div>
+<button id="stampa">Calcola e salva in PDF</button><p id="stato" role="status"></p>
+</main>
+<script>
+const URL_WEBHOOK="https://elective-snowplow-clustered.ngrok-free.dev/webhook/preventivo";
+const $=id=>document.getElementById(id), eur=x=>x.toLocaleString("it-IT",{style:"currency",currency:"EUR"}), v=id=>Number($(id).value)||0, r=x=>Math.round((x+Number.EPSILON)*100)/100;
+function mostra(c){[["rMat",c.materiale],["rMan",c.manodopera],["rFis",c.fissi],["rImp",c.imponibile],["rIva",c.importoIva],["rTot",c.totale]].forEach(([i,x])=>$(i).textContent=eur(x))}
+function calcola(){const materiale=v("materiale"),manodopera=r(v("ore")*v("prezzoOra")),fissi=v("fissi"),imponibile=r(materiale+manodopera+fissi),importoIva=r(imponibile*v("iva")/100);return{materiale,manodopera,fissi,imponibile,importoIva,totale:r(imponibile+importoIva)}}
+document.querySelectorAll(".n").forEach(e=>e.oninput=()=>mostra(calcola()));
+document.querySelectorAll("[data-s]").forEach(e=>{try{e.value=localStorage.getItem(e.id)??e.value}catch{}e.oninput=()=>{try{localStorage.setItem(e.id,e.value)}catch{}}});
+const d=new Date();$("data").value=d.toLocaleDateString("sv");$("numero").value=d.getFullYear()+"-"+String(Date.now()).slice(-6);mostra(calcola());
+$("stampa").onclick=async()=>{
+ const b=$("stampa");b.disabled=true;$("stato").textContent="Calcolo in corso…";
+ const dati={};document.querySelectorAll("input,textarea,select").forEach(e=>dati[e.id]=e.value);
+ try{const res=await fetch(URL_WEBHOOK,{method:"POST",headers:{"Content-Type":"application/json","ngrok-skip-browser-warning":"1"},body:JSON.stringify(dati),signal:AbortSignal.timeout(8000)});
+  if(!res.ok)throw 0;const c=await res.json();if(typeof c.totale!=="number")throw 0;mostra(c);$("stato").textContent="Calcolato dal server."}
+ catch{mostra(calcola());$("stato").textContent="Server non raggiungibile: calcolato nella pagina."}
+ b.disabled=false;window.print()};
+</script></body></html>
+ 
