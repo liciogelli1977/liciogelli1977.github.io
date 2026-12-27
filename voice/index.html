@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Registra → n8n → Ascolta</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; max-width: 760px; }
+    button { padding: 10px 14px; margin-right: 8px; margin-bottom: 8px; cursor: pointer; }
+    .row { margin: 12px 0; }
+    .status { padding: 10px; background: #f6f6f6; color: #222; border-radius: 8px; white-space: pre-wrap; }
+    input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
+    audio { width: 100%; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Registra → n8n → Ascolta</h1>
+
+  <div class="row">
+    <label for="code">Codice di accesso</label>
+    <input id="code" type="password" autocomplete="off" />
+  </div>
+
+  <div class="row">
+    <button id="startBtn">🎙️ Registra</button>
+    <button id="stopBtn" disabled>⏹ Stop</button>
+    <button id="sendBtn" disabled>➡️ Invia</button>
+  </div>
+
+  <div class="row">La tua registrazione<audio id="localPlayer" controls></audio></div>
+  <div class="row">Risposta<audio id="remotePlayer" controls></audio></div>
+  <div class="row status" id="status">Pronto.</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const startBtn = $("startBtn"), stopBtn = $("stopBtn"), sendBtn = $("sendBtn");
+  const setStatus = (msg) => { $("status").textContent = msg; };
+  let mediaRecorder = null, chunks = [], recordedBlob = null;
+
+  function pickMimeType() {
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/ogg"];
+    return candidates.find(t => MediaRecorder.isTypeSupported(t)) || "";
+  }
+
+  async function startRecording() {
+    setStatus("Richiesta del microfono…");
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    recordedBlob = null;
+    const mimeType = pickMimeType();
+    mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recordedBlob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
+      $("localPlayer").src = URL.createObjectURL(recordedBlob);
+      setStatus(`Registrati ${Math.round(recordedBlob.size / 1024)} KB. Pronto per l’invio.`);
+      sendBtn.disabled = false;
+    };
+    mediaRecorder.start();
+    setStatus("Registrazione in corso…");
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    sendBtn.disabled = true;
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    stopBtn.disabled = true;
+    startBtn.disabled = false;
+  }
+
+  async function send() {
+    const code = $("code").value.trim();
+    if (!code) return setStatus("Inserisci il codice di accesso.");
+    if (!recordedBlob) return setStatus("Prima registra qualcosa.");
+
+    setStatus("Invio in corso…");
+    const form = new FormData();
+    form.append("audio", recordedBlob, "recording.webm");
+
+    const res = await fetch("/api/voice", {
+      method: "POST",
+      headers: { "X-Access-Code": code },
+      body: form
+    });
+    if (!res.ok) return setStatus(`Errore HTTP ${res.status}\n${await res.text()}`);
+
+    const out = await res.blob();
+    $("remotePlayer").src = URL.createObjectURL(out);
+    setStatus(`Fatto (${Math.round(out.size / 1024)} KB).`);
+    $("remotePlayer").play().catch(() => {});
+  }
+
+  startBtn.addEventListener("click", () => startRecording().catch(e => setStatus("Impossibile registrare:\n" + e)));
+  stopBtn.addEventListener("click", stopRecording);
+  sendBtn.addEventListener("click", () => send().catch(e => setStatus("Invio fallito:\n" + e)));
+})();
+</script>
+</body>
+</html>
